@@ -25,17 +25,20 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.vpgh.dms.model.constant.AiFeature;
 import com.vpgh.dms.model.dto.processor.ProcessorRagRequest;
 import com.vpgh.dms.model.dto.request.ChatConversationRenameReq;
 import com.vpgh.dms.model.dto.request.RagAskReq;
 import com.vpgh.dms.model.dto.response.ChatConversationRes;
 import com.vpgh.dms.model.dto.response.ChatMessagePageRes;
 import com.vpgh.dms.model.dto.response.ChatMessageRes;
+import com.vpgh.dms.model.entity.AiModel;
 import com.vpgh.dms.model.entity.ChatConversation;
 import com.vpgh.dms.model.entity.ChatMessage;
 import com.vpgh.dms.model.entity.SystemSetting;
 import com.vpgh.dms.model.entity.User;
 import com.vpgh.dms.repository.DocumentRepository;
+import com.vpgh.dms.service.AiModelService;
 import com.vpgh.dms.service.ChatHistoryService;
 import com.vpgh.dms.service.ChatHistoryService.MessagePage;
 import com.vpgh.dms.service.ProcessorRagService;
@@ -63,17 +66,19 @@ public class RagController {
     private final ChatHistoryService chatHistoryService;
     private final ObjectMapper objectMapper;
     private final SystemSettingService systemSettingService;
+    private final AiModelService aiModelService;
     private final int defaultDailyLimit;
 
     public RagController(ProcessorRagService processorRagService, DocumentRepository documentRepository,
             ChatHistoryService chatHistoryService, ObjectMapper objectMapper,
-            SystemSettingService systemSettingService,
+            SystemSettingService systemSettingService, AiModelService aiModelService,
             @Value("${rag.daily-limit:50}") int defaultDailyLimit) {
         this.processorRagService = processorRagService;
         this.documentRepository = documentRepository;
         this.chatHistoryService = chatHistoryService;
         this.objectMapper = objectMapper;
         this.systemSettingService = systemSettingService;
+        this.aiModelService = aiModelService;
         this.defaultDailyLimit = defaultDailyLimit;
     }
 
@@ -84,6 +89,7 @@ public class RagController {
 
         // These run before streaming starts, so errors come back as normal JSON responses.
         enforceDailyLimit(user);
+        AiModel model = aiModelService.getAssignedModel(AiFeature.CHAT);
         List<ProcessorRagRequest.HistoryMessage> history = chatHistoryService
                 .recentHistory(req.conversationId(), user.getId(), HISTORY_MESSAGES).stream()
                 .map(this::toHistoryMessage)
@@ -100,7 +106,8 @@ public class RagController {
                 .build();
 
         Flux<ServerSentEvent<String>> answerStream = processorRagService
-                .ask(new ProcessorRagRequest(question, user.getId(), locale.getLanguage(), trashed, history))
+                .ask(new ProcessorRagRequest(question, user.getId(), locale.getLanguage(),
+                        model.getProvider(), model.getModelName(), trashed, history))
                 .doOnNext(answer::accept);
 
         return Flux.concat(Flux.just(conversationEvent), answerStream)

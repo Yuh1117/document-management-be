@@ -4,10 +4,13 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import com.vpgh.dms.model.constant.AiFeature;
 import com.vpgh.dms.model.dto.processor.ProcessorSummarizeRequest;
 import com.vpgh.dms.model.dto.processor.ProcessorSummarizeResponse;
+import com.vpgh.dms.model.entity.AiModel;
 import com.vpgh.dms.model.entity.DocumentSummary;
 import com.vpgh.dms.repository.DocumentSummarizeRepository;
+import com.vpgh.dms.service.AiModelService;
 import com.vpgh.dms.service.DocumentSummarizeService;
 import com.vpgh.dms.service.ProcessorSummarizeService;
 import com.vpgh.dms.util.SecurityUtil;
@@ -18,11 +21,13 @@ import jakarta.transaction.Transactional;
 public class DocumentSummarizeServiceImpl implements DocumentSummarizeService {
     private final ProcessorSummarizeService processorSummarizeService;
     private final DocumentSummarizeRepository documentSummarizeRepository;
+    private final AiModelService aiModelService;
 
     public DocumentSummarizeServiceImpl(ProcessorSummarizeService processorSummarizeService,
-            DocumentSummarizeRepository documentSummarizeRepository) {
+            DocumentSummarizeRepository documentSummarizeRepository, AiModelService aiModelService) {
         this.processorSummarizeService = processorSummarizeService;
         this.documentSummarizeRepository = documentSummarizeRepository;
+        this.aiModelService = aiModelService;
     }
 
     @Override
@@ -33,8 +38,9 @@ public class DocumentSummarizeServiceImpl implements DocumentSummarizeService {
             throw new IllegalStateException("error.document.noExtractedText");
         }
 
-        ProcessorSummarizeResponse response = processorSummarizeService
-                .summarize(new ProcessorSummarizeRequest(extractedText, language));
+        AiModel model = aiModelService.getAssignedModel(AiFeature.SUMMARIZE);
+        ProcessorSummarizeResponse response = processorSummarizeService.summarize(new ProcessorSummarizeRequest(
+                extractedText, language, model.getProvider(), model.getModelName()));
 
         DocumentSummary summary = new DocumentSummary();
         summary.setDocument(doc);
