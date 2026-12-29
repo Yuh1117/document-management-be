@@ -43,7 +43,7 @@ Data flow:
 - RabbitMQ publisher — triggers processor pipeline on document upload
 - Proxies search, summarization, and model management requests to the processor service
 - Streaming question answering over a user's own documents (RAG), proxied from the processor as Server-Sent Events
-- Chat history for question answering: conversations per user (list, rename, delete, paginated messages), follow-up questions sent with context, a daily question limit per user, and an admin page of token usage and estimated cost
+- Chat history for question answering: conversations per user (list, rename, delete, paginated messages), follow-up questions sent with context, a daily question limit per user, and an admin page of token usage and estimated cost, split between chat and document summaries
 - Summary feedback collection
 - Email notifications (Spring Mail + Thymeleaf templates)
 - Internationalization (EN/VI)
@@ -207,15 +207,21 @@ processor service built from `../document-management-processor`. The frontend is
 **not** part of this compose file and is run separately.
 
 ```bash
-# Core stack: postgres, rabbitmq, redis, elasticsearch, mlflow, backend, processor, worker
+# Core stack: postgres, rabbitmq, redis, elasticsearch, backend, processor, worker
 docker compose up -d
 
 # Add Prometheus, Grafana and Kibana
 docker compose --profile observability up -d
-
-# One-off: register the summarization prompt/model into MLflow
-docker compose --profile tools run --rm register
 ```
+
+### AI models
+
+Admins manage the LLMs in the admin panel (`/admin/ai-models`, API `/api/admin/ai-models`):
+add a model (`openai` or `ollama`), then choose which one summarization and the document
+assistant each use. The choice is stored in `ai_models` / `ai_model_assignments` and sent to
+the processor with every request, so a change applies from the next request on. A new
+installation has no model: both features return an error until an admin chooses one. API keys
+stay in the processor's `.env`, not in the database.
 
 | Service | Port | Notes |
 |---|---|---|
@@ -226,7 +232,6 @@ docker compose --profile tools run --rm register
 | rabbitmq | 5672 / 15672 | Management UI on 15672 |
 | redis | 6379 | Embedding cache used by the processor |
 | elasticsearch | 9200 | |
-| mlflow | 5001 | Backed by SQLite in the `mlflow-data` volume |
 | ollama | 11434 | Local LLM used for summarization and question answering; models live in the `ollama-data` volume |
 | kibana | 5601 | `observability` profile |
 | prometheus | 9090 | `observability` profile |

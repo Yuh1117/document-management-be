@@ -1,15 +1,20 @@
 package com.vpgh.dms.service.impl;
 
-import com.vpgh.dms.model.dto.processor.ProcessorModelsListResponse;
-import com.vpgh.dms.model.dto.processor.ProcessorReloadModelResponse;
-import com.vpgh.dms.service.ProcessorModelService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
+import com.vpgh.dms.model.dto.processor.ProcessorModelCheckRequest;
+import com.vpgh.dms.model.dto.processor.ProcessorModelCheckResponse;
+import com.vpgh.dms.service.ProcessorModelService;
+
 @Service
 public class ProcessorModelServiceImpl implements ProcessorModelService {
+    private static final Logger log = LoggerFactory.getLogger(ProcessorModelServiceImpl.class);
 
     private final RestClient processorRestClient;
 
@@ -18,26 +23,17 @@ public class ProcessorModelServiceImpl implements ProcessorModelService {
     }
 
     @Override
-    public ProcessorModelsListResponse listModels() {
-        try {
-            return processorRestClient.get()
-                    .uri("/models")
-                    .retrieve()
-                    .body(ProcessorModelsListResponse.class);
-        } catch (RestClientException e) {
-            throw new IllegalStateException("Processor list models failed: " + e.getMessage(), e);
-        }
-    }
-
-    @Override
-    public ProcessorReloadModelResponse reloadModel() {
+    public ProcessorModelCheckResponse checkModel(String provider, String modelName) {
         try {
             return processorRestClient.post()
-                    .uri("/models/reload")
+                    .uri("/models/check")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(new ProcessorModelCheckRequest(provider, modelName))
                     .retrieve()
-                    .body(ProcessorReloadModelResponse.class);
+                    .body(ProcessorModelCheckResponse.class);
         } catch (RestClientException e) {
-            throw new IllegalStateException("Processor reload model failed: " + e.getMessage(), e);
+            log.error("Processor model check failed", e);
+            throw new IllegalStateException("error.aiModel.checkFailed", e);
         }
     }
 }

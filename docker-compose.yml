@@ -191,7 +191,6 @@ services:
       - hf-cache:/cache/huggingface
       - easyocr-cache:/root/.EasyOCR
       - pip-cache:/root/.cache/pip
-      - mlflow-data:/mlflow
     env_file:
       - ../document-management-processor/.env
     # gpus: all
@@ -200,8 +199,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      mlflow:
-        condition: service_started
     networks:
       - dms-network
 
@@ -209,7 +206,7 @@ services:
     image: document-management-processor
     container_name: dms-worker
     restart: unless-stopped
-    command: ["watchfiles", "python -m app.worker", "/app"]
+    command: ["watchfiles", "python -m app.worker", "/app/app"]
     # Cap the worker so bulk uploads can't starve the rest of the machine.
     cpus: ${WORKER_CPUS:-4}
     environment:
@@ -222,7 +219,6 @@ services:
       - hf-cache:/cache/huggingface
       - easyocr-cache:/root/.EasyOCR
       - pip-cache:/root/.cache/pip
-      - mlflow-data:/mlflow:ro
     env_file:
       - ../document-management-processor/.env
     # gpus: all
@@ -231,27 +227,8 @@ services:
         condition: service_healthy
       elasticsearch:
         condition: service_healthy
-      mlflow:
-        condition: service_started
     networks:
       - dms-network
-
-  register:
-    image: document-management-processor
-    container_name: dms-register
-    entrypoint: ["python", "-m", "scripts.register_model"]
-    volumes:
-      - ../document-management-processor:/app
-      - mlflow-data:/mlflow
-    env_file:
-      - ../document-management-processor/.env
-    depends_on:
-      mlflow:
-        condition: service_started
-    networks:
-      - dms-network
-    profiles:
-      - tools
 
   prometheus:
     image: prom/prometheus:v3.2.1
@@ -287,31 +264,6 @@ services:
     profiles:
       - observability
 
-  mlflow:
-    image: ghcr.io/mlflow/mlflow:v3.10.1
-    container_name: dms-mlflow
-    ports:
-      - "5001:5001"
-    command:
-      [
-        "mlflow",
-        "server",
-        "--host",
-        "0.0.0.0",
-        "--port",
-        "5001",
-        "--allowed-hosts",
-        "localhost,localhost:5001,127.0.0.1,127.0.0.1:5001,mlflow,mlflow:5001,host.docker.internal",
-        "--backend-store-uri",
-        "sqlite:///mlflow/mlflow.db",
-        "--default-artifact-root",
-        "/mlflow/artifacts",
-      ]
-    volumes:
-      - mlflow-data:/mlflow
-    networks:
-      - dms-network
-
 volumes:
   postgres-data:
   redis-data:
@@ -323,7 +275,6 @@ volumes:
   pip-cache:
   prometheus-data:
   grafana-data:
-  mlflow-data:
   ollama-data:
   fe-next-cache:
 

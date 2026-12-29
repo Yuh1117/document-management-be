@@ -27,6 +27,10 @@ public class DocumentSummary {
     @Column(name = "prompt_version", length = 50)
     private String promptVersion;
 
+    /** Token counts of the model calls made for this summary, as JSON from the processor. */
+    @Column(columnDefinition = "TEXT")
+    private String usage;
+
     @Column(name = "created_at")
     private Instant createdAt;
 
@@ -79,6 +83,14 @@ public class DocumentSummary {
 
     public void setPromptVersion(String promptVersion) {
         this.promptVersion = promptVersion;
+    }
+
+    public String getUsage() {
+        return usage;
+    }
+
+    public void setUsage(String usage) {
+        this.usage = usage;
     }
 
     public Instant getCreatedAt() {
