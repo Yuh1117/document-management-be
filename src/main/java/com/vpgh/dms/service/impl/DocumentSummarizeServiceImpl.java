@@ -47,6 +47,9 @@ public class DocumentSummarizeServiceImpl implements DocumentSummarizeService {
         summary.setSummaryText(response.summaryText());
         summary.setModelName(response.modelName());
         summary.setPromptVersion(response.promptVersion());
+        if (response.usage() != null && response.usage().isObject()) {
+            summary.setUsage(response.usage().toString());
+        }
         summary.setCreatedBy(SecurityUtil.getCurrentUserFromThreadLocal());
 
         return documentSummarizeRepository.save(summary);

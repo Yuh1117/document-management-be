@@ -206,7 +206,7 @@ services:
     image: document-management-processor
     container_name: dms-worker
     restart: unless-stopped
-    command: ["watchfiles", "python -m app.worker", "/app"]
+    command: ["watchfiles", "python -m app.worker", "/app/app"]
     # Cap the worker so bulk uploads can't starve the rest of the machine.
     cpus: ${WORKER_CPUS:-4}
     environment:

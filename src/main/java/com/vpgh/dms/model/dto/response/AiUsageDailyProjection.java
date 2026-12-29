@@ -1,6 +1,6 @@
 package com.vpgh.dms.model.dto.response;
 
-/** Assistant answers of one model on one day, summed from chat_messages.usage. */
+/** Answers or summaries of one model on one day, summed from their stored usage. */
 public interface AiUsageDailyProjection {
     String getDay();
 

@@ -43,7 +43,7 @@ Data flow:
 - RabbitMQ publisher — triggers processor pipeline on document upload
 - Proxies search, summarization, and model management requests to the processor service
 - Streaming question answering over a user's own documents (RAG), proxied from the processor as Server-Sent Events
-- Chat history for question answering: conversations per user (list, rename, delete, paginated messages), follow-up questions sent with context, a daily question limit per user, and an admin page of token usage and estimated cost
+- Chat history for question answering: conversations per user (list, rename, delete, paginated messages), follow-up questions sent with context, a daily question limit per user, and an admin page of token usage and estimated cost, split between chat and document summaries
 - Summary feedback collection
 - Email notifications (Spring Mail + Thymeleaf templates)
 - Internationalization (EN/VI)
